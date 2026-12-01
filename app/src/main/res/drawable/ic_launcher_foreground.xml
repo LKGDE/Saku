@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist wallet / Saku silhouette -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,36 C34,32.686 36.686,30 40,30 L68,30 C71.314,30 74,32.686 74,36 L74,42 L64,42 C58.477,42 54,46.477 54,52 C54,57.523 58.477,62 64,62 L74,62 L74,72 C74,75.314 71.314,78 68,78 L40,78 C36.686,78 34,75.314 34,72 Z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M64,46 L76,46 C77.105,46 78,46.895 78,48 L78,56 C78,57.105 77.105,58 76,58 L64,58 C60.686,58 58,55.314 58,52 C58,48.686 60.686,46 64,46 Z" />
+    <path
+        android:fillColor="#0B0D12"
+        android:pathData="M64,52 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+</vector>
