@@ -178,3 +178,32 @@ fun TransactionRow(
         )
     }
 }
+
+@Composable
+fun MonthlyBudgetAlert(
+    spentAmount: Long,
+    budgetLimit: Long,
+    modifier: Modifier = Modifier
+) {
+    if (budgetLimit > 0L && spentAmount >= budgetLimit) {
+        val sakuColors = LocalSakuColors.current
+        val message = if (spentAmount == budgetLimit) {
+            "Batas anggaran bulanan sudah tercapai."
+        } else {
+            "Anggaran bulanan terlampaui ${FinanceCalculator.formatRupiah(spentAmount - budgetLimit)}."
+        }
+
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = sakuColors.expense.copy(alpha = 0.12f)
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = sakuColors.expense,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+            )
+        }
+    }
+}

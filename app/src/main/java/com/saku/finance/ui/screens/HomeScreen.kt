@@ -54,6 +54,7 @@ import com.saku.finance.domain.model.TransactionType
 import com.saku.finance.domain.util.FinanceCalculator
 import com.saku.finance.ui.SakuUiState
 import com.saku.finance.ui.components.MonthSelectorRow
+import com.saku.finance.ui.components.MonthlyBudgetAlert
 import com.saku.finance.ui.components.SakuCard
 import com.saku.finance.ui.components.TransactionRow
 import com.saku.finance.ui.theme.LocalSakuColors
@@ -164,7 +165,7 @@ fun HomeScreen(
                     val progress = uiState.summary.budgetProgress
                     val pct = (progress * 100).roundToInt()
                     val barColor = when {
-                        progress > 1f -> sakuColors.expense
+                        progress >= 1f -> sakuColors.expense
                         progress >= 0.8f -> sakuColors.warning
                         else -> sakuColors.income
                     }
@@ -179,7 +180,7 @@ fun HomeScreen(
                         Text(
                             text = "Anggaran terpakai $pct%",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (progress > 1f) sakuColors.expense else MaterialTheme.colorScheme.onSurface
+                            color = if (progress >= 1f) sakuColors.expense else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Batas ${FinanceCalculator.formatCompactRupiah(uiState.summary.budgetLimit)}",
@@ -196,6 +197,11 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(7.dp)
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    MonthlyBudgetAlert(
+                        spentAmount = uiState.summary.totalExpense,
+                        budgetLimit = uiState.summary.budgetLimit
                     )
                 } else {
                     Row(

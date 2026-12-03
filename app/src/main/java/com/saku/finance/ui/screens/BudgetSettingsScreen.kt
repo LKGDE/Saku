@@ -59,6 +59,7 @@ import com.saku.finance.domain.model.TransactionType
 import com.saku.finance.domain.util.FinanceCalculator
 import com.saku.finance.ui.SakuUiState
 import com.saku.finance.ui.components.CategoryIcons
+import com.saku.finance.ui.components.MonthlyBudgetAlert
 import com.saku.finance.ui.components.ProfileAvatar
 import com.saku.finance.ui.components.SakuCard
 import com.saku.finance.ui.theme.LocalSakuColors
@@ -181,7 +182,7 @@ fun BudgetSettingsScreen(
                     val pct = (progress * 100f).roundToInt()
                     val remaining = uiState.summary.budgetLimit - uiState.summary.totalExpense
                     val barColor = when {
-                        progress > 1f -> sakuColors.expense
+                        progress >= 1f -> sakuColors.expense
                         progress >= 0.8f -> sakuColors.warning
                         else -> sakuColors.income
                     }
@@ -203,7 +204,7 @@ fun BudgetSettingsScreen(
                         Text(
                             text = "Terpakai $pct%",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (progress > 1f) sakuColors.expense else sakuColors.mutedText
+                            color = if (progress >= 1f) sakuColors.expense else sakuColors.mutedText
                         )
                         Text(
                             text = if (remaining >= 0L) {
@@ -215,6 +216,11 @@ fun BudgetSettingsScreen(
                             color = if (remaining >= 0L) sakuColors.income else sakuColors.expense
                         )
                     }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    MonthlyBudgetAlert(
+                        spentAmount = uiState.summary.totalExpense,
+                        budgetLimit = uiState.summary.budgetLimit
+                    )
                 }
             }
         }
