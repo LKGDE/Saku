@@ -11,6 +11,3 @@ Aplikasi pencatat pemasukan, pengeluaran, dan pengatur anggaran bulanan dengan a
 - **Tampilan Adaptif**: Navigasi bawah pada ponsel, navigasi samping pada layar lebar, serta lebar konten yang dibatasi agar nyaman dibaca.
 - **Tema AMOLED & Terang**: Mode Gelap AMOLED murni (`#000000`) untuk menghemat baterai layar AMOLED, Mode Terang minimalis, dan Ikuti Sistem.
 - **Offline 100%**: Data tersimpan lokal di perangkat menggunakan Room Database & DataStore.
-
-## Versi 1.2.0
-- Fixing duplicate bugs.
