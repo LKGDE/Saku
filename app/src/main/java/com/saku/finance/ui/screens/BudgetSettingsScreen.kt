@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import com.saku.finance.data.local.entity.CategoryEntity
 import com.saku.finance.domain.model.ThemeMode
 import com.saku.finance.domain.model.TransactionType
+import com.saku.finance.domain.model.CurrencyCatalog
+import com.saku.finance.domain.model.LanguageCatalog
 import com.saku.finance.domain.util.FinanceCalculator
 import com.saku.finance.ui.SakuUiState
 import com.saku.finance.ui.components.CategoryIcons
@@ -69,6 +71,8 @@ import kotlin.math.roundToInt
 fun BudgetSettingsScreen(
     uiState: SakuUiState,
     onEditProfile: () -> Unit,
+    onSetCurrency: (String) -> Unit,
+    onSetLanguage: (String) -> Unit,
     onSetMonthlyBudget: (Long) -> Unit,
     onSetCategoryBudget: (Long, Long) -> Unit,
     onAddCategory: (String, TransactionType, String, Long) -> Unit,
@@ -82,6 +86,8 @@ fun BudgetSettingsScreen(
     var editingCategoryBudget by remember { mutableStateOf<CategoryEntity?>(null) }
     var showAddCategoryDialog by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
+    var showCurrencyDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
 
     val expenseCategories = remember(uiState.categories) {
         uiState.categories.filter { it.type == TransactionType.EXPENSE }
@@ -162,7 +168,7 @@ fun BudgetSettingsScreen(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (uiState.summary.budgetLimit > 0L) {
-                                FinanceCalculator.formatRupiah(uiState.summary.budgetLimit)
+                                FinanceCalculator.formatCurrency(uiState.summary.budgetLimit)
                             } else {
                                 "Belum diatur"
                             },
@@ -208,9 +214,9 @@ fun BudgetSettingsScreen(
                         )
                         Text(
                             text = if (remaining >= 0L) {
-                                "Sisa ${FinanceCalculator.formatRupiah(remaining)}"
+                                "Sisa ${FinanceCalculator.formatCurrency(remaining)}"
                             } else {
-                                "Melebihi ${FinanceCalculator.formatRupiah(-remaining)}"
+                                "Melebihi ${FinanceCalculator.formatCurrency(-remaining)}"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (remaining >= 0L) sakuColors.income else sakuColors.expense
@@ -220,6 +226,44 @@ fun BudgetSettingsScreen(
                     MonthlyBudgetAlert(
                         spentAmount = uiState.summary.totalExpense,
                         budgetLimit = uiState.summary.budgetLimit
+                    )
+                }
+            }
+        }
+
+        item {
+            val currency = CurrencyCatalog.find(uiState.currencyCode)
+            SakuCard(onClick = { showCurrencyDialog = true }) {
+                Column {
+                    Text(
+                        text = "Mata Uang",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${currency.code} - ${currency.displayName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = sakuColors.mutedText
+                    )
+                }
+            }
+        }
+
+        item {
+            val language = LanguageCatalog.find(uiState.languageCode)
+            SakuCard(onClick = { showLanguageDialog = true }) {
+                Column {
+                    Text(
+                        text = "Bahasa",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = language.nativeName,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = sakuColors.mutedText
                     )
                 }
             }
@@ -356,6 +400,64 @@ fun BudgetSettingsScreen(
         )
     }
 
+    if (showCurrencyDialog) {
+        AlertDialog(
+            onDismissRequest = { showCurrencyDialog = false },
+            title = { Text("Pilih Mata Uang") },
+            text = {
+                LazyColumn(modifier = Modifier.height(420.dp)) {
+                    items(CurrencyCatalog.options, key = { it.code }) { currency ->
+                        TextButton(
+                            onClick = {
+                                onSetCurrency(currency.code)
+                                showCurrencyDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "${currency.code} - ${currency.displayName}",
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showCurrencyDialog = false }) { Text("Batal") }
+            }
+        )
+    }
+
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            title = { Text("Pilih Bahasa") },
+            text = {
+                LazyColumn(modifier = Modifier.height(420.dp)) {
+                    items(LanguageCatalog.options, key = { it.code }) { language ->
+                        TextButton(
+                            onClick = {
+                                onSetLanguage(language.code)
+                                showLanguageDialog = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "${language.nativeName} (${language.displayName})",
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showLanguageDialog = false }) { Text("Batal") }
+            }
+        )
+    }
+
     if (showClearDataDialog) {
         AlertDialog(
             onDismissRequest = { showClearDataDialog = false },
@@ -451,9 +553,9 @@ private fun CategoryBudgetCard(
                 )
                 Text(
                     text = if (category.monthlyBudget > 0L) {
-                        "${FinanceCalculator.formatCompactRupiah(spent)} / ${FinanceCalculator.formatCompactRupiah(category.monthlyBudget)}"
+                        "${FinanceCalculator.formatCompactCurrency(spent)} / ${FinanceCalculator.formatCompactCurrency(category.monthlyBudget)}"
                     } else {
-                        "Terpakai ${FinanceCalculator.formatCompactRupiah(spent)} • Tanpa batas"
+                        "Terpakai ${FinanceCalculator.formatCompactCurrency(spent)} • Tanpa batas"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = sakuColors.mutedText
@@ -524,7 +626,7 @@ private fun BudgetInputDialog(
                     prefix = { Text("Rp ") },
                     supportingText = {
                         Text(
-                            if (parsed > 0L) FinanceCalculator.formatRupiah(parsed)
+                            if (parsed > 0L) FinanceCalculator.formatCurrency(parsed)
                             else "Tanpa batas anggaran"
                         )
                     },

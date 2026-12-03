@@ -31,6 +31,8 @@ import java.time.YearMonth
 data class SakuUiState(
     val selectedMonth: YearMonth = YearMonth.now(),
     val themeMode: ThemeMode = ThemeMode.AMOLED_DARK,
+    val currencyCode: String = "IDR",
+    val languageCode: String = "id",
     val userProfile: UserProfile = UserProfile(),
     val summary: MonthlySummary = MonthlySummary(0L, 0L, 0L, 0L, 0f),
     val monthTransactions: List<TransactionWithCategory> = emptyList(),
@@ -60,6 +62,8 @@ class SakuViewModel(
     val uiState: StateFlow<SakuUiState> = combine(
         selectedMonth,
         preferences.themeMode,
+        preferences.currencyCode,
+        preferences.languageCode,
         preferences.monthlyBudget,
         preferences.userProfile,
         monthTransactionsFlow,
@@ -71,13 +75,15 @@ class SakuViewModel(
         @Suppress("UNCHECKED_CAST")
         val month = values[0] as YearMonth
         val theme = values[1] as ThemeMode
-        val budget = values[2] as Long
-        val profile = values[3] as UserProfile
-        val monthTx = values[4] as List<TransactionWithCategory>
-        val allTx = values[5] as List<TransactionWithCategory>
-        val categories = values[6] as List<CategoryEntity>
-        val activeFilter = values[7] as TransactionType?
-        val query = values[8] as String
+        val currencyCode = values[2] as String
+        val languageCode = values[3] as String
+        val budget = values[4] as Long
+        val profile = values[5] as UserProfile
+        val monthTx = values[6] as List<TransactionWithCategory>
+        val allTx = values[7] as List<TransactionWithCategory>
+        val categories = values[8] as List<CategoryEntity>
+        val activeFilter = values[9] as TransactionType?
+        val query = values[10] as String
 
         val filtered = monthTx.filter { item ->
             val matchesType = activeFilter == null || item.transaction.type == activeFilter
@@ -91,6 +97,8 @@ class SakuViewModel(
         SakuUiState(
             selectedMonth = month,
             themeMode = theme,
+            currencyCode = currencyCode,
+            languageCode = languageCode,
             userProfile = profile,
             summary = FinanceCalculator.computeMonthlySummary(monthTx, budget),
             monthTransactions = monthTx,
@@ -133,6 +141,18 @@ class SakuViewModel(
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             preferences.setThemeMode(mode)
+        }
+    }
+
+    fun setCurrencyCode(code: String) {
+        viewModelScope.launch {
+            preferences.setCurrencyCode(code)
+        }
+    }
+
+    fun setLanguageCode(code: String) {
+        viewModelScope.launch {
+            preferences.setLanguageCode(code)
         }
     }
 

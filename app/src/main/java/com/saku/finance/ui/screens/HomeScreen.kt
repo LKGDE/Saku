@@ -129,7 +129,7 @@ fun HomeScreen(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = FinanceCalculator.formatRupiah(uiState.summary.netBalance),
+                    text = FinanceCalculator.formatCurrency(uiState.summary.netBalance),
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -183,7 +183,7 @@ fun HomeScreen(
                             color = if (progress >= 1f) sakuColors.expense else MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Batas ${FinanceCalculator.formatCompactRupiah(uiState.summary.budgetLimit)}",
+                            text = "Batas ${FinanceCalculator.formatCompactCurrency(uiState.summary.budgetLimit)}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = sakuColors.mutedText
                         )
@@ -398,7 +398,7 @@ private fun CashflowMiniPill(
                     color = sakuColors.mutedText
                 )
                 Text(
-                    text = FinanceCalculator.formatCompactRupiah(amount),
+                    text = FinanceCalculator.formatCompactCurrency(amount),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )

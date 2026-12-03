@@ -172,7 +172,7 @@ fun TransactionRow(
         Spacer(modifier = Modifier.width(12.dp))
 
         Text(
-            text = "$amountPrefix${FinanceCalculator.formatRupiah(item.transaction.amount)}",
+            text = "$amountPrefix${FinanceCalculator.formatCurrency(item.transaction.amount)}",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             color = amountColor
         )
@@ -190,7 +190,7 @@ fun MonthlyBudgetAlert(
         val message = if (spentAmount == budgetLimit) {
             "Batas anggaran bulanan sudah tercapai."
         } else {
-            "Anggaran bulanan terlampaui ${FinanceCalculator.formatRupiah(spentAmount - budgetLimit)}."
+            "Anggaran bulanan terlampaui ${FinanceCalculator.formatCurrency(spentAmount - budgetLimit)}."
         }
 
         Surface(

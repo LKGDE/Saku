@@ -194,7 +194,7 @@ fun TransactionEditorSheet(
                     prefix = { Text("Rp ") },
                     supportingText = {
                         if (parsedAmount > 0L) {
-                            Text(FinanceCalculator.formatRupiah(parsedAmount))
+                            Text(FinanceCalculator.formatCurrency(parsedAmount))
                         }
                     },
                     singleLine = true,

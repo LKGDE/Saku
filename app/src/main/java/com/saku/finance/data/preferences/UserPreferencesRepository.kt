@@ -22,6 +22,8 @@ data class UserProfile(
 class UserPreferencesRepository(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val CURRENCY_CODE = stringPreferencesKey("currency_code")
+        val LANGUAGE_CODE = stringPreferencesKey("language_code")
         val MONTHLY_BUDGET = longPreferencesKey("monthly_budget")
         val USER_NAME = stringPreferencesKey("user_name")
         val PROFILE_PHOTO_PATH = stringPreferencesKey("profile_photo_path")
@@ -31,6 +33,14 @@ class UserPreferencesRepository(private val context: Context) {
     val themeMode: Flow<ThemeMode> = context.dataStore.data.map { prefs ->
         val raw = prefs[Keys.THEME_MODE] ?: ThemeMode.AMOLED_DARK.name
         ThemeMode.entries.firstOrNull { it.name == raw } ?: ThemeMode.AMOLED_DARK
+    }
+
+    val currencyCode: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[Keys.CURRENCY_CODE]?.uppercase()?.takeIf { it.length == 3 } ?: "IDR"
+    }
+
+    val languageCode: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[Keys.LANGUAGE_CODE]?.lowercase()?.takeIf { it.isNotBlank() } ?: "id"
     }
 
     val monthlyBudget: Flow<Long> = context.dataStore.data.map { prefs ->
@@ -48,6 +58,18 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = mode.name
+        }
+    }
+
+    suspend fun setCurrencyCode(code: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.CURRENCY_CODE] = code.uppercase().take(3)
+        }
+    }
+
+    suspend fun setLanguageCode(code: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.LANGUAGE_CODE] = code.lowercase().take(35)
         }
     }
 

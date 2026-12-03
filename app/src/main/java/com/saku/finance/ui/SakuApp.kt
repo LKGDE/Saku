@@ -201,6 +201,8 @@ fun SakuApp(
                                 BudgetSettingsScreen(
                                     uiState = uiState,
                                     onEditProfile = { showProfileEditor = true },
+                                    onSetCurrency = viewModel::setCurrencyCode,
+                                    onSetLanguage = viewModel::setLanguageCode,
                                     onSetMonthlyBudget = viewModel::setMonthlyBudget,
                                     onSetCategoryBudget = viewModel::setCategoryBudget,
                                     onAddCategory = viewModel::addCategory,

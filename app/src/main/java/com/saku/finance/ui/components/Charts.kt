@@ -88,7 +88,7 @@ fun CategoryDonutChart(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = FinanceCalculator.formatCompactRupiah(centerTotal),
+                text = FinanceCalculator.formatCompactCurrency(centerTotal),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurface
             )

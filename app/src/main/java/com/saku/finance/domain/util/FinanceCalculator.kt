@@ -10,6 +10,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.Currency
 
 data class MonthlySummary(
     val totalIncome: Long,
@@ -34,13 +35,52 @@ data class MonthlyTrendPoint(
 )
 
 object FinanceCalculator {
-    private val indonesianLocale = Locale("id", "ID")
-    private val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", indonesianLocale)
-    private val shortMonthFormatter = DateTimeFormatter.ofPattern("MMM", indonesianLocale)
-    private val dayHeaderFormatter = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", indonesianLocale)
-    private val shortDateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", indonesianLocale)
+    @Volatile
+    private var activeCurrencyCode = "IDR"
+    @Volatile
+    private var activeLanguageCode = "id"
+
+    fun setRegionalPreferences(currencyCode: String, languageCode: String) {
+        activeCurrencyCode = currencyCode.uppercase()
+        activeLanguageCode = languageCode.lowercase()
+    }
+
+    private fun locale(): Locale {
+        val code = activeLanguageCode.split("-", "_").firstOrNull()?.ifBlank { "id" } ?: "id"
+        return Locale(code)
+    }
+
+    fun formatCurrency(amount: Long, showPlusSign: Boolean = false): String {
+        val currency = runCatching { Currency.getInstance(activeCurrencyCode) }.getOrNull()
+        val formatter = NumberFormat.getCurrencyInstance(locale())
+        if (currency != null) {
+            formatter.currency = currency
+            formatter.maximumFractionDigits = 0
+        }
+        val formatted = formatter.format(kotlin.math.abs(amount))
+        val prefix = if (currency == null) "$activeCurrencyCode " else ""
+        val absFormatted = formatted.removePrefix("-").ifBlank { formatted }
+        return when {
+            amount < 0 -> "-$absFormatted"
+            showPlusSign && amount > 0 -> "+$absFormatted"
+            else -> if (currency == null) "$prefix$absFormatted" else absFormatted
+        }
+    }
+
+    fun formatCompactCurrency(amount: Long): String {
+        val abs = kotlin.math.abs(amount)
+        val prefix = if (amount < 0) "-" else ""
+        val symbol = runCatching { Currency.getInstance(activeCurrencyCode).symbol }.getOrElse { activeCurrencyCode }
+        return when {
+            abs >= 1_000_000_000L -> "${prefix}${symbol} ${formatDecimal(abs / 1_000_000_000.0)}B"
+            abs >= 1_000_000L -> "${prefix}${symbol} ${formatDecimal(abs / 1_000_000.0)}M"
+            abs >= 1_000L -> "${prefix}${symbol} ${formatDecimal(abs / 1_000.0)}K"
+            else -> formatCurrency(amount)
+        }
+    }
 
     fun formatRupiah(amount: Long, showPlusSign: Boolean = false): String {
+        val indonesianLocale = Locale("id", "ID")
         val formatter = NumberFormat.getNumberInstance(indonesianLocale)
         val absFormatted = formatter.format(kotlin.math.abs(amount))
         return when {
@@ -71,11 +111,15 @@ object FinanceCalculator {
     }
 
     fun formatMonthYear(yearMonth: YearMonth): String {
+        val indonesianLocale = locale()
+        val monthYearFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", indonesianLocale)
         val raw = yearMonth.format(monthYearFormatter)
         return raw.replaceFirstChar { it.titlecase(indonesianLocale) }
     }
 
     fun formatShortMonth(yearMonth: YearMonth): String {
+        val indonesianLocale = locale()
+        val shortMonthFormatter = DateTimeFormatter.ofPattern("MMM", indonesianLocale)
         return yearMonth.format(shortMonthFormatter)
             .replace(".", "")
             .replaceFirstChar { it.titlecase(indonesianLocale) }
@@ -87,9 +131,11 @@ object FinanceCalculator {
         today: LocalDate = LocalDate.now(zoneId)
     ): String {
         val date = Instant.ofEpochMilli(timestampMillis).atZone(zoneId).toLocalDate()
+        val indonesianLocale = locale()
+        val dayHeaderFormatter = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", indonesianLocale)
         return when (date) {
-            today -> "Hari ini"
-            today.minusDays(1) -> "Kemarin"
+            today -> if (activeLanguageCode.startsWith("id")) "Hari ini" else "Today"
+            today.minusDays(1) -> if (activeLanguageCode.startsWith("id")) "Kemarin" else "Yesterday"
             else -> date.format(dayHeaderFormatter).replaceFirstChar { it.titlecase(indonesianLocale) }
         }
     }
@@ -99,6 +145,7 @@ object FinanceCalculator {
         zoneId: ZoneId = ZoneId.systemDefault()
     ): String {
         val date = Instant.ofEpochMilli(timestampMillis).atZone(zoneId).toLocalDate()
+        val shortDateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", locale())
         return date.format(shortDateFormatter)
     }
 
