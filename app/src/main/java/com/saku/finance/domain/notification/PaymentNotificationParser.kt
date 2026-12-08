@@ -45,7 +45,13 @@ object PaymentNotificationParser {
         "credited",
         "incoming transfer",
         "saldo bertambah",
-        "berhasil masuk"
+        "berhasil masuk",
+        "bi-fast masuk",
+        "bi fast masuk",
+        "bi-fast kredit",
+        "bi fast kredit",
+        "bi-fast diterima",
+        "bi fast diterima"
     )
 
     private val STRONG_INCOME_KEYWORDS = listOf(
@@ -59,7 +65,13 @@ object PaymentNotificationParser {
         "anda menerima",
         "kamu menerima",
         "berhasil masuk",
-        "saldo bertambah"
+        "saldo bertambah",
+        "bi-fast masuk",
+        "bi fast masuk",
+        "bi-fast kredit",
+        "bi fast kredit",
+        "bi-fast diterima",
+        "bi fast diterima"
     )
 
     private val EXPENSE_KEYWORDS = listOf(
@@ -119,9 +131,37 @@ object PaymentNotificationParser {
         "paid"
     )
 
-    private val AMOUNT_PATTERN = Regex(
-        """(?i)(?:rp\.?|idr)\s*([0-9]+(?:[.,][0-9]+)*)(?:\s*(rb|ribu|k|jt|juta|m|miliar|milyar))?"""
+    private val OUTGOING_TRANSFER_PATTERN = Regex(
+        """(?i)\b(?:transfer|bi[\s-]?fast)\b[^|\n]{0,80}?\bke\b"""
     )
+
+    private val INCOMING_TO_SELF_PATTERN = Regex(
+        """(?i)\bke\s+(?:rekening|akun|saldo)\s+(?:anda|kamu|saya)\b"""
+    )
+
+    private val AMOUNT_PATTERN = Regex(
+        """(?i)(?:rp\.?|idr)\s*([0-9]+(?:[.,][0-9]+)*)(?:\s*(rb|ribu|k|jt|juta|m|miliar|milyar))?\b"""
+    )
+
+    private val EXPLICIT_FEE_PREFIX_PATTERN = Regex(
+        """(?i)\b(?:biaya\s+(?:admin|transfer|layanan|transaksi|bank)|admin|fee)\b""" +
+            """(?:\s+(?:antar\s+)?bank)?""" +
+            """\s*:?\s*(?:(?:sebesar|senilai|sejumlah)\s*:?\s*)?$"""
+    )
+
+    private val BARE_FEE_PREFIX_PATTERN = Regex(
+        """(?i)\bbiaya\b\s*:?\s*$"""
+    )
+
+    private val TOTAL_PREFIX_PATTERN = Regex(
+        """(?i)\b(?:grand\s+total|""" +
+            """total(?:\s+(?:bayar|pembayaran|transaksi|biaya|belanja|diterima|masuk))?|""" +
+            """jumlah(?:\s+(?:bayar|pembayaran|transaksi|biaya|diterima|masuk))?)\b\s*:?\s*$"""
+    )
+
+    private const val MAX_AMOUNT = 1_000_000_000_000L
+    private const val MAX_FEE_AMOUNT = 250_000L
+    private const val FEE_PREFIX_WINDOW = 48
 
     private val MERCHANT_BEFORE_AMOUNT_PATTERN = Regex(
         """(?i)\b(?:untuk|kepada|merchant(?:\s*:)?|di|ke|pada)\s+([A-Za-z0-9][A-Za-z0-9 .,'&/+\-]{1,80}?)\s+(?=sebesar\b|senilai\b|sejumlah\b)"""
@@ -177,7 +217,7 @@ object PaymentNotificationParser {
         if (shouldIgnore(normalize(title), normalized)) return null
 
         val type = resolveType(title, normalized) ?: return null
-        val amount = findAmount(combined) ?: return null
+        val amount = findAmount(combined, type) ?: return null
         val merchant = extractMerchant(combined, type)
 
         return ParsedPaymentNotification(
@@ -209,6 +249,12 @@ object PaymentNotificationParser {
         if (STRONG_INCOME_KEYWORDS.any { normalized.contains(it) }) {
             return TransactionType.INCOME
         }
+        if (INCOMING_TO_SELF_PATTERN.containsMatchIn(normalized)) {
+            return TransactionType.INCOME
+        }
+        if (OUTGOING_TRANSFER_PATTERN.containsMatchIn(normalized)) {
+            return TransactionType.EXPENSE
+        }
 
         val incomeInTitle = INCOME_KEYWORDS.any { normalizedTitle.contains(it) }
         val expenseInTitle = EXPENSE_KEYWORDS.any { normalizedTitle.contains(it) }
@@ -227,11 +273,47 @@ object PaymentNotificationParser {
         }
     }
 
-    private fun findAmount(text: String): Long? {
-        val match = AMOUNT_PATTERN.find(text) ?: return null
-        val rawAmount = match.groupValues[1]
-        val suffix = match.groupValues[2].takeIf { it.isNotBlank() }
-        return parseNominal(rawAmount, suffix)
+    private data class DetectedAmount(
+        val amount: Long,
+        val isFee: Boolean,
+        val isTotal: Boolean
+    )
+
+    private fun findAmount(text: String, type: TransactionType): Long? {
+        val detected = mutableListOf<DetectedAmount>()
+        var primarySeen = false
+
+        for (match in AMOUNT_PATTERN.findAll(text)) {
+            val rawAmount = match.groupValues[1]
+            val suffix = match.groupValues[2].takeIf { it.isNotBlank() }
+            val amount = parseNominal(rawAmount, suffix) ?: continue
+
+            val prefixStart = (match.range.first - FEE_PREFIX_WINDOW).coerceAtLeast(0)
+            val prefix = text.substring(prefixStart, match.range.first)
+            val isFee = EXPLICIT_FEE_PREFIX_PATTERN.containsMatchIn(prefix) ||
+                (primarySeen && BARE_FEE_PREFIX_PATTERN.containsMatchIn(prefix))
+            val isTotal = TOTAL_PREFIX_PATTERN.containsMatchIn(prefix)
+            if (!isFee) primarySeen = true
+
+            detected += DetectedAmount(amount, isFee, isTotal)
+        }
+
+        // A stated total already includes any fee shown on the same receipt.
+        if (type == TransactionType.EXPENSE) {
+            detected.firstOrNull { it.isTotal }?.let { return it.amount }
+        }
+
+        val primary = detected.firstOrNull { !it.isFee }?.amount ?: return null
+        if (type == TransactionType.INCOME) return primary
+
+        var total = primary
+        for (item in detected) {
+            if (!item.isFee || item.amount > MAX_FEE_AMOUNT) continue
+            total += item.amount
+            if (total > MAX_AMOUNT) return null
+        }
+
+        return total.takeIf { it > 0L }
     }
 
     internal fun parseNominal(rawAmount: String, suffix: String?): Long? {
@@ -247,7 +329,7 @@ object PaymentNotificationParser {
             .setScale(0, RoundingMode.HALF_UP)
             .toLong()
 
-        return amount.takeIf { it in 1L..1_000_000_000_000L }
+        return amount.takeIf { it in 1L..MAX_AMOUNT }
     }
 
     private fun toBigDecimal(rawAmount: String, hasSuffix: Boolean): BigDecimal? {

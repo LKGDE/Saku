@@ -96,6 +96,105 @@ class PaymentNotificationParserTest {
     }
 
     @Test
+    fun parsesBiFastTransferAndAddsAdminFee() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Bank Jago",
+                text = "BI-FAST: transfer IDR 2,715,000.00 ke Lestari Handayani - Permata " +
+                    "berhasil. Biaya IDR 1,000.00"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(TransactionType.EXPENSE, result.type)
+        assertEquals(2_716_000L, result.amount)
+        assertEquals("Lestari Handayani - Permata", result.merchant)
+    }
+
+    @Test
+    fun addsAdminFeeToQrisPayment() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Pembayaran berhasil",
+                text = "Pembayaran QRIS Rp 15.000. Biaya admin Rp 1.000"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(16_000L, result.amount)
+    }
+
+    @Test
+    fun prefersStatedTotalOverAddingFeeAgain() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Pembayaran berhasil",
+                text = "Pembayaran Rp 15.000. Biaya admin Rp 1.000. Total Rp 16.000"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(16_000L, result.amount)
+    }
+
+    @Test
+    fun doesNotTreatItemNamedBiayaAsAdminFee() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Pembayaran berhasil",
+                text = "Pembayaran biaya sekolah Rp 500.000"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(500_000L, result.amount)
+    }
+
+    @Test
+    fun handlesAdminFeeBeforeTransferAmount() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Transfer berhasil",
+                text = "Biaya admin Rp 1.000. Transfer Rp 100.000 ke BUDI berhasil"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(101_000L, result.amount)
+        assertEquals("BUDI", result.merchant)
+    }
+
+    @Test
+    fun parsesIncomingBiFastTransferWithoutAddingFee() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "BI-FAST masuk",
+                text = "BI-FAST masuk IDR 100,000.00 dari BUDI"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(TransactionType.INCOME, result.type)
+        assertEquals(100_000L, result.amount)
+        assertEquals("BUDI", result.merchant)
+    }
+
+    @Test
+    fun treatsTransferIntoOwnAccountAsIncome() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Transaksi berhasil",
+                text = "Transfer dari BUDI ke rekening Anda berhasil sebesar Rp 100.000"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(TransactionType.INCOME, result.type)
+        assertEquals(100_000L, result.amount)
+        assertEquals("BUDI", result.merchant)
+    }
+
+    @Test
     fun parsesIndonesianAndEnglishAmountFormats() {
         val cases = mapOf(
             "Pembayaran berhasil sebesar Rp 1.500.000" to 1_500_000L,
