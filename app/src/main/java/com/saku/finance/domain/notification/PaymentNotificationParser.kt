@@ -44,6 +44,21 @@ object PaymentNotificationParser {
         "pemasukan",
         "credited",
         "incoming transfer",
+        "saldo bertambah",
+        "berhasil masuk"
+    )
+
+    private val STRONG_INCOME_KEYWORDS = listOf(
+        "dana masuk",
+        "uang masuk",
+        "transfer masuk",
+        "dana diterima",
+        "uang diterima",
+        "menerima transfer",
+        "menerima dana",
+        "anda menerima",
+        "kamu menerima",
+        "berhasil masuk",
         "saldo bertambah"
     )
 
@@ -68,13 +83,6 @@ object PaymentNotificationParser {
         "kode verifikasi",
         "jangan bagikan",
         "one time password",
-        "promo",
-        "voucher",
-        "diskon",
-        "cashback",
-        "poin",
-        "reward",
-        "undian",
         "top up",
         "topup",
         "isi saldo",
@@ -89,6 +97,23 @@ object PaymentNotificationParser {
         "jatuh tempo",
         "menunggu pembayaran",
         "belum dibayar"
+    )
+
+    private val PROMO_KEYWORDS = listOf(
+        "promo",
+        "voucher",
+        "diskon",
+        "cashback",
+        "poin",
+        "reward",
+        "undian"
+    )
+
+    private val SUCCESS_KEYWORDS = listOf(
+        "berhasil",
+        "sukses",
+        "success",
+        "paid"
     )
 
     private val AMOUNT_PATTERN = Regex(
@@ -146,7 +171,7 @@ object PaymentNotificationParser {
             .joinToString(" | ")
         val normalized = normalize(combined)
 
-        if (IGNORED_KEYWORDS.any { normalized.contains(it) }) return null
+        if (shouldIgnore(normalize(title), normalized)) return null
 
         val type = resolveType(title, normalized) ?: return null
         val amount = findAmount(combined) ?: return null
@@ -163,8 +188,25 @@ object PaymentNotificationParser {
         )
     }
 
+    private fun shouldIgnore(normalizedTitle: String, normalized: String): Boolean {
+        if (IGNORED_KEYWORDS.any { normalized.contains(it) }) return true
+
+        val promoInTitle = PROMO_KEYWORDS.any { normalizedTitle.contains(it) }
+        if (promoInTitle) return true
+
+        // Payment receipts often mention earned points or cashback. Only treat
+        // promo wording as a promo notification when there is no success marker.
+        val promoInBody = PROMO_KEYWORDS.any { normalized.contains(it) }
+        val hasSuccessMarker = SUCCESS_KEYWORDS.any { normalized.contains(it) }
+        return promoInBody && !hasSuccessMarker
+    }
+
     private fun resolveType(title: String, normalized: String): TransactionType? {
         val normalizedTitle = normalize(title)
+        if (STRONG_INCOME_KEYWORDS.any { normalized.contains(it) }) {
+            return TransactionType.INCOME
+        }
+
         val incomeInTitle = INCOME_KEYWORDS.any { normalizedTitle.contains(it) }
         val expenseInTitle = EXPENSE_KEYWORDS.any { normalizedTitle.contains(it) }
         val incomeInBody = INCOME_KEYWORDS.any { normalized.contains(it) }
@@ -260,6 +302,9 @@ object PaymentNotificationParser {
 
     private fun cleanMerchant(raw: String): String? {
         val cleaned = raw
+            .replace(Regex("""(?i)\s+(?:telah|sudah)\b.*$"""), "")
+            .replace(Regex("""(?i)\s+masuk\s+ke\s+(?:saldo|rekening|akun)\b.*$"""), "")
+            .replace(Regex("""(?i)\s+(?:ke|di)\s+(?:saldo|rekening|akun)\b.*$"""), "")
             .replace(Regex("""(?i)\s+(?:berhasil|sebesar|senilai|sejumlah)\s*$"""), "")
             .replace(Regex("""\s+"""), " ")
             .trim(' ', '.', ',', ';', ':', '|', '-')

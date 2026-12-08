@@ -171,6 +171,49 @@ class PaymentNotificationParserTest {
     }
 
     @Test
+    fun parsesPaymentReceiptThatMentionsCashback() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Pembayaran berhasil",
+                text = "Pembayaran QRIS di MIXUE sebesar Rp 15.000. Cashback 5% untuk Anda."
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(TransactionType.EXPENSE, result.type)
+        assertEquals(15_000L, result.amount)
+        assertEquals("MIXUE", result.merchant)
+    }
+
+    @Test
+    fun treatsIncomingTransferWithSuccessWordingAsIncome() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Transaksi berhasil",
+                text = "Transfer berhasil masuk ke rekening Anda sebesar Rp 100.000 dari BUDI"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals(TransactionType.INCOME, result.type)
+        assertEquals(100_000L, result.amount)
+        assertEquals("BUDI", result.merchant)
+    }
+
+    @Test
+    fun trimsTrailingSentenceFromIncomingMerchant() {
+        val result = PaymentNotificationParser.parse(
+            payload(
+                title = "Dana Masuk",
+                text = "Dana Masuk Rp 250.000 dari BUDI telah masuk ke saldo DANA kamu"
+            )
+        )
+
+        requireNotNull(result)
+        assertEquals("BUDI", result.merchant)
+    }
+
+    @Test
     fun ignoresNotificationsWithoutAmountOrTransactionKeyword() {
         assertNull(
             PaymentNotificationParser.parse(
