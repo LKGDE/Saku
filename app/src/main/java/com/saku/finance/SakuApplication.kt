@@ -13,7 +13,13 @@ class SakuApplication : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val database by lazy { SakuDatabase.getInstance(this) }
-    val repository by lazy { SakuRepository(database.categoryDao(), database.transactionDao()) }
+    val repository by lazy {
+        SakuRepository(
+            categoryDao = database.categoryDao(),
+            transactionDao = database.transactionDao(),
+            pendingTransactionDao = database.pendingTransactionDao()
+        )
+    }
     val preferences by lazy { UserPreferencesRepository(this) }
 
     override fun onCreate() {

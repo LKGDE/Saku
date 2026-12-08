@@ -2,18 +2,22 @@ package com.saku.finance.data.repository
 
 import com.saku.finance.data.local.DefaultCategories
 import com.saku.finance.data.local.dao.CategoryDao
+import com.saku.finance.data.local.dao.PendingTransactionDao
 import com.saku.finance.data.local.dao.TransactionDao
 import com.saku.finance.data.local.entity.CategoryEntity
+import com.saku.finance.data.local.entity.PendingTransactionEntity
 import com.saku.finance.data.local.entity.TransactionEntity
 import com.saku.finance.data.local.entity.TransactionWithCategory
 import com.saku.finance.domain.model.TransactionType
+import com.saku.finance.domain.notification.MerchantCategoryClassifier
 import com.saku.finance.domain.util.FinanceCalculator
 import kotlinx.coroutines.flow.Flow
 import java.time.YearMonth
 
 class SakuRepository(
     private val categoryDao: CategoryDao,
-    private val transactionDao: TransactionDao
+    private val transactionDao: TransactionDao,
+    private val pendingTransactionDao: PendingTransactionDao
 ) {
     fun observeAllCategories(): Flow<List<CategoryEntity>> = categoryDao.observeAllCategories()
 
@@ -22,6 +26,9 @@ class SakuRepository(
 
     fun observeAllTransactions(): Flow<List<TransactionWithCategory>> =
         transactionDao.observeAllTransactions()
+
+    fun observePendingTransactions(): Flow<List<PendingTransactionEntity>> =
+        pendingTransactionDao.observeAll()
 
     fun observeMonthTransactions(yearMonth: YearMonth): Flow<List<TransactionWithCategory>> {
         val (startMillis, endMillis) = FinanceCalculator.monthBoundsMillis(yearMonth)
@@ -33,6 +40,97 @@ class SakuRepository(
         if (categoryDao.getCategoryCount() == 0) {
             categoryDao.insertAll(DefaultCategories.items)
         }
+    }
+
+    suspend fun getPendingTransactionsOnce(): List<PendingTransactionEntity> =
+        pendingTransactionDao.getAll()
+
+    suspend fun getPendingTransaction(id: Long): PendingTransactionEntity? =
+        pendingTransactionDao.getById(id)
+
+    suspend fun addPendingTransaction(
+        pendingTransaction: PendingTransactionEntity,
+        duplicateWindowMillis: Long = 120_000L
+    ): Long? {
+        if (pendingTransaction.amount <= 0L) return null
+        val duplicates = pendingTransactionDao.countRecentDuplicates(
+            sourcePackage = pendingTransaction.sourcePackage,
+            amount = pendingTransaction.amount,
+            merchant = pendingTransaction.merchant,
+            sinceMillis = pendingTransaction.detectedAtMillis - duplicateWindowMillis
+        )
+        if (duplicates > 0) return null
+        return pendingTransactionDao.insert(pendingTransaction)
+    }
+
+    suspend fun deletePendingTransaction(id: Long) {
+        pendingTransactionDao.deleteById(id)
+    }
+
+    suspend fun confirmPendingTransaction(
+        id: Long,
+        categoryIdOverride: Long? = null,
+        amountOverride: Long? = null,
+        noteOverride: String? = null,
+        timestampOverride: Long? = null
+    ): Long? {
+        val pending = pendingTransactionDao.getById(id) ?: return null
+        val category = resolvePendingCategory(
+            type = pending.type,
+            preferredCategoryId = categoryIdOverride ?: pending.categoryId,
+            merchant = pending.merchant,
+            rawText = pending.rawText
+        ) ?: return null
+
+        val transactionId = transactionDao.insert(
+            TransactionEntity(
+                type = pending.type,
+                amount = amountOverride ?: pending.amount,
+                categoryId = category.id,
+                note = (noteOverride ?: pending.merchant).trim(),
+                timestampMillis = timestampOverride ?: pending.timestampMillis
+            )
+        )
+        pendingTransactionDao.deleteById(id)
+        return transactionId
+    }
+
+    suspend fun resolveAutoCategoryId(
+        type: TransactionType,
+        merchant: String,
+        rawText: String
+    ): Long? {
+        val suggestedName = MerchantCategoryClassifier.suggestCategoryName(
+            merchant = merchant,
+            rawText = rawText,
+            type = type
+        )
+        val suggested = suggestedName?.let { categoryDao.findByTypeAndName(type, it) }
+        val fallback = categoryDao.findByTypeAndName(type, "Lainnya")
+            ?: categoryDao.getCategoriesByType(type).firstOrNull()
+
+        return suggested?.id ?: fallback?.id
+    }
+
+    private suspend fun resolvePendingCategory(
+        type: TransactionType,
+        preferredCategoryId: Long,
+        merchant: String,
+        rawText: String
+    ): CategoryEntity? {
+        val preferred = categoryDao.getById(preferredCategoryId)
+            ?.takeIf { it.type == type }
+        if (preferred != null) return preferred
+
+        val suggestedName = MerchantCategoryClassifier.suggestCategoryName(
+            merchant = merchant,
+            rawText = rawText,
+            type = type
+        )
+        val suggested = suggestedName?.let { categoryDao.findByTypeAndName(type, it) }
+        return suggested
+            ?: categoryDao.findByTypeAndName(type, "Lainnya")
+            ?: categoryDao.getCategoriesByType(type).firstOrNull()
     }
 
     suspend fun addTransaction(
