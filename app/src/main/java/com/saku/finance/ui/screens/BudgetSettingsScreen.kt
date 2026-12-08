@@ -60,6 +60,7 @@ import com.saku.finance.domain.model.CurrencyCatalog
 import com.saku.finance.domain.model.LanguageCatalog
 import com.saku.finance.domain.util.FinanceCalculator
 import com.saku.finance.ui.SakuUiState
+import com.saku.finance.ui.components.AutoDetectSettingsCard
 import com.saku.finance.ui.components.CategoryIcons
 import com.saku.finance.ui.components.MonthlyBudgetAlert
 import com.saku.finance.ui.components.ProfileAvatar
@@ -78,6 +79,7 @@ fun BudgetSettingsScreen(
     onAddCategory: (String, TransactionType, String, Long) -> Unit,
     onDeleteCategory: (CategoryEntity) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
+    onSetAutoDetectPayments: (Boolean) -> Unit,
     onClearAllTransactions: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -308,6 +310,15 @@ fun BudgetSettingsScreen(
                     )
                 }
             }
+        }
+
+        // Notification-based payment detection
+        item {
+            AutoDetectSettingsCard(
+                autoDetectEnabled = uiState.autoDetectPayments,
+                pendingCount = uiState.pendingTransactions.size,
+                onEnabledChange = onSetAutoDetectPayments
+            )
         }
 
         // Category Budget Section Header

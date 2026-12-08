@@ -3,6 +3,7 @@ package com.saku.finance.data.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -28,6 +29,7 @@ class UserPreferencesRepository(private val context: Context) {
         val USER_NAME = stringPreferencesKey("user_name")
         val PROFILE_PHOTO_PATH = stringPreferencesKey("profile_photo_path")
         val PROFILE_PHOTO_UPDATED_AT = longPreferencesKey("profile_photo_updated_at")
+        val AUTO_DETECT_PAYMENTS = booleanPreferencesKey("auto_detect_payments")
     }
 
     val themeMode: Flow<ThemeMode> = context.dataStore.data.map { prefs ->
@@ -55,6 +57,10 @@ class UserPreferencesRepository(private val context: Context) {
         )
     }
 
+    val autoDetectPayments: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        prefs[Keys.AUTO_DETECT_PAYMENTS] ?: false
+    }
+
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = mode.name
@@ -76,6 +82,12 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setMonthlyBudget(amount: Long) {
         context.dataStore.edit { prefs ->
             prefs[Keys.MONTHLY_BUDGET] = amount.coerceAtLeast(0L)
+        }
+    }
+
+    suspend fun setAutoDetectPayments(enabled: Boolean) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.AUTO_DETECT_PAYMENTS] = enabled
         }
     }
 

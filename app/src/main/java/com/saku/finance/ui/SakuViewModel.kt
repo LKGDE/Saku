@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.saku.finance.data.local.entity.CategoryEntity
+import com.saku.finance.data.local.entity.PendingTransactionEntity
 import com.saku.finance.data.local.entity.TransactionEntity
 import com.saku.finance.data.local.entity.TransactionWithCategory
 import com.saku.finance.data.preferences.ProfileImageStorage
@@ -34,6 +35,9 @@ data class SakuUiState(
     val currencyCode: String = "IDR",
     val languageCode: String = "id",
     val userProfile: UserProfile = UserProfile(),
+    val autoDetectPayments: Boolean = false,
+    val pendingTransactions: List<PendingTransactionEntity> = emptyList(),
+    val pendingLoaded: Boolean = false,
     val summary: MonthlySummary = MonthlySummary(0L, 0L, 0L, 0L, 0f),
     val monthTransactions: List<TransactionWithCategory> = emptyList(),
     val filteredTransactions: List<TransactionWithCategory> = emptyList(),
@@ -70,7 +74,9 @@ class SakuViewModel(
         repository.observeAllTransactions(),
         repository.observeAllCategories(),
         filterType,
-        searchQuery
+        searchQuery,
+        preferences.autoDetectPayments,
+        repository.observePendingTransactions()
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val month = values[0] as YearMonth
@@ -84,6 +90,8 @@ class SakuViewModel(
         val categories = values[8] as List<CategoryEntity>
         val activeFilter = values[9] as TransactionType?
         val query = values[10] as String
+        val autoDetectPayments = values[11] as Boolean
+        val pendingTransactions = values[12] as List<PendingTransactionEntity>
 
         val filtered = monthTx.filter { item ->
             val matchesType = activeFilter == null || item.transaction.type == activeFilter
@@ -100,6 +108,9 @@ class SakuViewModel(
             currencyCode = currencyCode,
             languageCode = languageCode,
             userProfile = profile,
+            autoDetectPayments = autoDetectPayments,
+            pendingTransactions = pendingTransactions,
+            pendingLoaded = true,
             summary = FinanceCalculator.computeMonthlySummary(monthTx, budget),
             monthTransactions = monthTx,
             filteredTransactions = filtered,
@@ -156,6 +167,12 @@ class SakuViewModel(
         }
     }
 
+    fun setAutoDetectPayments(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setAutoDetectPayments(enabled)
+        }
+    }
+
     fun setMonthlyBudget(amount: Long) {
         viewModelScope.launch {
             preferences.setMonthlyBudget(amount)
@@ -192,6 +209,7 @@ class SakuViewModel(
 
     fun saveTransaction(
         editingId: Long?,
+        pendingId: Long?,
         type: TransactionType,
         amount: Long,
         categoryId: Long,
@@ -201,13 +219,34 @@ class SakuViewModel(
         if (amount <= 0L) return
         viewModelScope.launch {
             if (editingId == null) {
-                repository.addTransaction(
-                    type = type,
-                    amount = amount,
-                    categoryId = categoryId,
-                    note = note,
-                    timestampMillis = timestampMillis
-                )
+                if (pendingId != null) {
+                    val confirmed = repository.confirmPendingTransaction(
+                        id = pendingId,
+                        categoryIdOverride = categoryId,
+                        amountOverride = amount,
+                        noteOverride = note,
+                        timestampOverride = timestampMillis,
+                        typeOverride = type
+                    )
+                    if (confirmed == null) {
+                        // The pending row may have been confirmed elsewhere.
+                        repository.addTransaction(
+                            type = type,
+                            amount = amount,
+                            categoryId = categoryId,
+                            note = note,
+                            timestampMillis = timestampMillis
+                        )
+                    }
+                } else {
+                    repository.addTransaction(
+                        type = type,
+                        amount = amount,
+                        categoryId = categoryId,
+                        note = note,
+                        timestampMillis = timestampMillis
+                    )
+                }
             } else {
                 repository.updateTransaction(
                     TransactionEntity(
@@ -220,6 +259,18 @@ class SakuViewModel(
                     )
                 )
             }
+        }
+    }
+
+    fun confirmPendingTransaction(pendingId: Long) {
+        viewModelScope.launch {
+            repository.confirmPendingTransaction(pendingId)
+        }
+    }
+
+    fun ignorePendingTransaction(pendingId: Long) {
+        viewModelScope.launch {
+            repository.deletePendingTransaction(pendingId)
         }
     }
 
