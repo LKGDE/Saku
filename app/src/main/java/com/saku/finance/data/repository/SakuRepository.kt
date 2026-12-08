@@ -72,11 +72,13 @@ class SakuRepository(
         categoryIdOverride: Long? = null,
         amountOverride: Long? = null,
         noteOverride: String? = null,
-        timestampOverride: Long? = null
+        timestampOverride: Long? = null,
+        typeOverride: TransactionType? = null
     ): Long? {
         val pending = pendingTransactionDao.getById(id) ?: return null
+        val type = typeOverride ?: pending.type
         val category = resolvePendingCategory(
-            type = pending.type,
+            type = type,
             preferredCategoryId = categoryIdOverride ?: pending.categoryId,
             merchant = pending.merchant,
             rawText = pending.rawText
@@ -88,7 +90,7 @@ class SakuRepository(
 
         return transactionDao.insert(
             TransactionEntity(
-                type = pending.type,
+                type = type,
                 amount = amountOverride ?: pending.amount,
                 categoryId = category.id,
                 note = (noteOverride ?: pending.merchant).trim(),

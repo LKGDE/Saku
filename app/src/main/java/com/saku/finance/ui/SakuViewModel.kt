@@ -219,13 +219,34 @@ class SakuViewModel(
         if (amount <= 0L) return
         viewModelScope.launch {
             if (editingId == null) {
-                repository.addTransaction(
-                    type = type,
-                    amount = amount,
-                    categoryId = categoryId,
-                    note = note,
-                    timestampMillis = timestampMillis
-                )
+                if (pendingId != null) {
+                    val confirmed = repository.confirmPendingTransaction(
+                        id = pendingId,
+                        categoryIdOverride = categoryId,
+                        amountOverride = amount,
+                        noteOverride = note,
+                        timestampOverride = timestampMillis,
+                        typeOverride = type
+                    )
+                    if (confirmed == null) {
+                        // The pending row may have been confirmed elsewhere.
+                        repository.addTransaction(
+                            type = type,
+                            amount = amount,
+                            categoryId = categoryId,
+                            note = note,
+                            timestampMillis = timestampMillis
+                        )
+                    }
+                } else {
+                    repository.addTransaction(
+                        type = type,
+                        amount = amount,
+                        categoryId = categoryId,
+                        note = note,
+                        timestampMillis = timestampMillis
+                    )
+                }
             } else {
                 repository.updateTransaction(
                     TransactionEntity(
@@ -237,9 +258,6 @@ class SakuViewModel(
                         timestampMillis = timestampMillis
                     )
                 )
-            }
-            if (pendingId != null) {
-                repository.deletePendingTransaction(pendingId)
             }
         }
     }

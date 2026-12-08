@@ -106,6 +106,7 @@ fun SakuApp(
     LaunchedEffect(uiState.pendingLoaded, uiState.pendingTransactions.size) {
         if (!uiState.pendingLoaded) return@LaunchedEffect
         if (!pendingPromptShown && uiState.pendingTransactions.isNotEmpty()) {
+            if (showEditor || showProfileEditor) return@LaunchedEffect
             pendingPromptShown = true
             showPendingReview = true
         }
