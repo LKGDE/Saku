@@ -41,7 +41,8 @@ object MerchantCategoryClassifier {
                 "timezone", "tizo", "bioskop", "cinema", "xxi", "cgv", "cinepolis", "movie",
                 "nonton", "film", "game", "gaming", "arcade", "bowling", "karaoke", "netflix",
                 "spotify", "viu", "vidio", "disney", "steam", "playstation", "psn", "nintendo",
-                "xbox", "tiket", "ticket", "konser", "concert", "museum", "dufan", "ancol",
+                "xbox", "tiket bioskop", "tiket konser", "movie ticket", "konser", "concert",
+                "museum", "dufan", "ancol",
                 "waterpark", "theme park", "ice rink", "billiard", "biliar"
             )
         ),

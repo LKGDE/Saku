@@ -51,6 +51,7 @@ class MerchantCategoryClassifierTest {
     fun mapsTransportBillsHealthAndEducation() {
         assertEquals("Transportasi", expense("SPBU PERTAMINA"))
         assertEquals("Transportasi", expense("GOJEK"))
+        assertEquals("Transportasi", expense("TIKET PESAWAT GARUDA"))
         assertEquals("Tagihan & Utilitas", expense("PLN LISTRIK"))
         assertEquals("Kesehatan", expense("APOTEK KIMIA FARMA"))
         assertEquals("Pendidikan", expense("UDEMY COURSE"))

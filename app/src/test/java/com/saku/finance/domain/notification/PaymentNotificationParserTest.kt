@@ -168,6 +168,14 @@ class PaymentNotificationParserTest {
                 )
             )
         )
+        assertNull(
+            PaymentNotificationParser.parse(
+                payload(
+                    title = "Pembayaran diproses",
+                    text = "Pembayaran QRIS sebesar Rp 15.000 sedang diproses"
+                )
+            )
+        )
     }
 
     @Test

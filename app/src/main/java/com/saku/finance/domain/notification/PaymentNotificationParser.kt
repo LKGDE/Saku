@@ -96,7 +96,10 @@ object PaymentNotificationParser {
         "kedaluwarsa",
         "jatuh tempo",
         "menunggu pembayaran",
-        "belum dibayar"
+        "belum dibayar",
+        "sedang diproses",
+        "diproses",
+        "processing"
     )
 
     private val PROMO_KEYWORDS = listOf(
