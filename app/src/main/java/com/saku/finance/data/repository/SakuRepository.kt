@@ -190,5 +190,6 @@ class SakuRepository(
 
     suspend fun clearAllTransactions() {
         transactionDao.deleteAll()
+        pendingTransactionDao.deleteAll()
     }
 }

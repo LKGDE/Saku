@@ -42,4 +42,7 @@ interface PendingTransactionDao {
 
     @Query("DELETE FROM pending_transactions WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM pending_transactions")
+    suspend fun deleteAll()
 }
