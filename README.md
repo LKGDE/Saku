@@ -18,6 +18,7 @@ Aplikasi pencatat pemasukan, pengeluaran, dan pengatur anggaran bulanan dengan a
 - Saat pembayaran atau pemasukan terdeteksi, Saku menampilkan notifikasi konfirmasi dengan tiga pilihan: **Ya, benar**, **Tidak, edit**, dan **Bukan saya**.
 - Item yang belum dikonfirmasi disimpan lokal di Room. Saat aplikasi dibuka kembali atau perangkat reboot, Saku menampilkan ringkasan transaksi yang menunggu konfirmasi.
 - Kategori ditebak dari nama merchant dan isi notifikasi (contoh: makanan → Makan & Minum, TIZO/Timezone → Hiburan, minimarket → Belanja). Tebakan selalu dapat diubah di editor sebelum disimpan.
+- Jika notifikasi menyebut biaya admin secara terpisah, biaya tersebut ditambahkan ke nominal transaksi. Jika notifikasi sudah mencantumkan total, total itulah yang dipakai.
 - Parser bersifat heuristik dan sengaja konservatif: OTP, promo, top up, transaksi gagal, dan notifikasi tanpa nominal diabaikan. Format bank yang belum dikenali tetap dapat dicatat manual.
 - Seluruh pemrosesan terjadi di perangkat; isi notifikasi tidak diunggah ke server.
 
