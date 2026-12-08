@@ -75,7 +75,7 @@ fun SakuApp(
     var editingTransaction by remember { mutableStateOf<TransactionWithCategory?>(null) }
     var editingDraft by remember { mutableStateOf<TransactionEditorDraft?>(null) }
     var showPendingReview by rememberSaveable { mutableStateOf(false) }
-    var pendingPromptShown by remember { mutableStateOf(false) }
+    var pendingPromptShown by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
     LaunchedEffect(pendingEditId, uiState.pendingLoaded, uiState.pendingTransactions) {
@@ -258,6 +258,7 @@ fun SakuApp(
                                     onAddCategory = viewModel::addCategory,
                                     onDeleteCategory = viewModel::deleteCategory,
                                     onSetThemeMode = viewModel::setThemeMode,
+                                    onSetAutoDetectPayments = viewModel::setAutoDetectPayments,
                                     onClearAllTransactions = viewModel::clearAllTransactions
                                 )
                             }
