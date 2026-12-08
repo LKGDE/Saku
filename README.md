@@ -11,5 +11,15 @@ Aplikasi pencatat pemasukan, pengeluaran, dan pengatur anggaran bulanan dengan a
 - **Tampilan Adaptif**: Navigasi bawah pada ponsel, navigasi samping pada layar lebar, serta lebar konten yang dibatasi agar nyaman dibaca.
 - **Tema AMOLED & Terang**: Mode Gelap AMOLED murni (`#000000`) untuk menghemat baterai layar AMOLED, Mode Terang minimalis, dan Ikuti Sistem.
 - **Offline 100%**: Data tersimpan lokal di perangkat menggunakan Room Database & DataStore.
+- **Deteksi Pembayaran dari Notifikasi**: Membaca notifikasi pembayaran bank/e-wallet, menebak kategori merchant, lalu meminta konfirmasi sebelum dicatat. Nonaktif secara default.
+
+## Deteksi Pembayaran Otomatis
+- Aktifkan di tab **Atur** → **Deteksi Pembayaran Otomatis**, lalu izinkan **Akses baca notifikasi** dan **Notifikasi konfirmasi**.
+- Saat pembayaran atau pemasukan terdeteksi, Saku menampilkan notifikasi konfirmasi dengan tiga pilihan: **Ya, benar**, **Tidak, edit**, dan **Bukan saya**.
+- Item yang belum dikonfirmasi disimpan lokal di Room. Saat aplikasi dibuka kembali atau perangkat reboot, Saku menampilkan ringkasan transaksi yang menunggu konfirmasi.
+- Kategori ditebak dari nama merchant dan isi notifikasi (contoh: makanan → Makan & Minum, TIZO/Timezone → Hiburan, minimarket → Belanja). Tebakan selalu dapat diubah di editor sebelum disimpan.
+- Parser bersifat heuristik dan sengaja konservatif: OTP, promo, top up, transaksi gagal, dan notifikasi tanpa nominal diabaikan. Format bank yang belum dikenali tetap dapat dicatat manual.
+- Seluruh pemrosesan terjadi di perangkat; isi notifikasi tidak diunggah ke server.
+
 ## Versi 1.4.0
 - new curency and languages
