@@ -22,5 +22,24 @@ Aplikasi pencatat pemasukan, pengeluaran, dan pengatur anggaran bulanan dengan a
 - Parser bersifat heuristik dan sengaja konservatif: OTP, promo, top up, transaksi gagal, dan notifikasi tanpa nominal diabaikan. Format bank yang belum dikenali tetap dapat dicatat manual.
 - Seluruh pemrosesan terjadi di perangkat; isi notifikasi tidak diunggah ke server.
 
+## Instalasi
+- **Play Store / internal testing (disarankan).** Distribusi lewat Play Store menghindari peringatan Play Protect dan pembatasan "Setelan dibatasi" pada Android 13+.
+- **ADB.** Unduh `app-release.apk` dari artifact Actions atau Releases, lalu jalankan:
+
+  ```bash
+  adb install -r app-release.apk
+  ```
+
+- **Sideload biasa.** Play Protect dapat memblokir aplikasi sideload yang meminta akses baca notifikasi. Jika itu terjadi, jangan matikan Play Protect; gunakan ADB atau distribusi lewat Play Store. Di Android 13+, buka **Info aplikasi → Setelan dibatasi → Izinkan setelan dibatasi** sebelum mengaktifkan **Akses baca notifikasi**.
+
+## Tanda Tangan Rilis
+CI memakai debug key selama empat secret berikut belum diisi. Karena debug key dibuat ulang, APK dari build berbeda tidak dapat memperbarui satu sama lain.
+- `SIGNING_KEYSTORE_BASE64`: file keystore `.jks` yang di-encode base64.
+- `SIGNING_STORE_PASSWORD`
+- `SIGNING_KEY_ALIAS`
+- `SIGNING_KEY_PASSWORD`
+
+Setelah keempat secret diisi, workflow menyiapkan keystore sementara dan build rilis memakai kunci tersebut. Simpan keystore dan kata sandinya; kehilangan kunci berarti pengguna harus mencopot pemasangan aplikasi sebelum dapat memperbarui.
+
 ## Versi 1.4.0
 - new curency and languages
