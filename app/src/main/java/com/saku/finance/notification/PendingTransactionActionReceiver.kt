@@ -25,7 +25,12 @@ class PendingTransactionActionReceiver : BroadcastReceiver() {
             try {
                 when (intent.action) {
                     PendingNotificationContract.ACTION_CONFIRM -> {
-                        app.repository.confirmPendingTransaction(pendingId)
+                        val transactionId = app.repository.confirmPendingTransaction(pendingId)
+                        if (transactionId == null) {
+                            // Default categories may not exist yet on a fresh install.
+                            app.repository.ensureDefaultCategories()
+                            app.repository.confirmPendingTransaction(pendingId)
+                        }
                     }
 
                     PendingNotificationContract.ACTION_IGNORE -> {
@@ -35,6 +40,9 @@ class PendingTransactionActionReceiver : BroadcastReceiver() {
                     else -> return@launch
                 }
                 PaymentNotificationManager.cancelPending(context, pendingId)
+                if (app.repository.getPendingTransactionsOnce().isEmpty()) {
+                    PaymentNotificationManager.cancelSummary(context)
+                }
             } catch (_: Exception) {
                 // Keep the pending item so the user can still review it in the app.
             } finally {

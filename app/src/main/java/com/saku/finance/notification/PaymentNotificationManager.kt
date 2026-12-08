@@ -149,6 +149,10 @@ object PaymentNotificationManager {
         NotificationManagerCompat.from(context).cancel(notificationId(pendingId))
     }
 
+    fun cancelSummary(context: Context) {
+        NotificationManagerCompat.from(context).cancel(SUMMARY_NOTIFICATION_ID)
+    }
+
     private fun actionIntent(context: Context, action: String, pendingId: Long): Intent {
         return Intent(context, PendingTransactionActionReceiver::class.java).apply {
             this.action = action

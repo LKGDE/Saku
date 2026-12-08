@@ -88,6 +88,8 @@ fun SakuApp(
             editingDraft = pending.toEditorDraft()
             showEditor = true
             showPendingReview = false
+        } else if (uiState.pendingTransactions.isNotEmpty()) {
+            showPendingReview = true
         }
         onPendingEditConsumed()
     }

@@ -88,5 +88,9 @@ class MainActivity : ComponentActivity() {
         showPendingReviewRequest.value = intent
             ?.getBooleanExtra(PendingNotificationContract.EXTRA_SHOW_PENDING_REVIEW, false)
             ?: false
+        // Extras are one-shot. Removing them keeps a configuration change from
+        // reopening the editor or review sheet for an already handled tap.
+        intent?.removeExtra(PendingNotificationContract.EXTRA_EDIT_PENDING_ID)
+        intent?.removeExtra(PendingNotificationContract.EXTRA_SHOW_PENDING_REVIEW)
     }
 }
