@@ -52,6 +52,7 @@ object PaymentNotificationManager {
             requestCode(pending.id, 1),
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(PendingNotificationContract.EXTRA_SHOW_PENDING_REVIEW, true)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -92,7 +93,7 @@ object PaymentNotificationManager {
             .setAutoCancel(true)
             .setShowWhen(true)
             .setWhen(pending.detectedAtMillis)
-            .setCategory(NotificationCompat.CATEGORY_TRANSACTION)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .addAction(0, "Ya, benar", confirmIntent)
             .addAction(0, "Tidak, edit", editIntent)
@@ -118,6 +119,7 @@ object PaymentNotificationManager {
             1,
             Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(PendingNotificationContract.EXTRA_SHOW_PENDING_REVIEW, true)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

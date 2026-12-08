@@ -26,18 +26,24 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.saku.finance.data.local.entity.PendingTransactionEntity
 import com.saku.finance.data.local.entity.TransactionWithCategory
 import com.saku.finance.domain.model.ThemeMode
+import com.saku.finance.notification.PaymentNotificationManager
+import com.saku.finance.ui.components.PendingReviewSheet
 import com.saku.finance.ui.components.ProfileEditorDialog
+import com.saku.finance.ui.components.TransactionEditorDraft
 import com.saku.finance.ui.components.TransactionEditorSheet
 import com.saku.finance.ui.screens.AnalyticsScreen
 import com.saku.finance.ui.screens.BudgetSettingsScreen
@@ -56,14 +62,55 @@ private enum class SakuTab(
 @Composable
 fun SakuApp(
     uiState: SakuUiState,
-    viewModel: SakuViewModel
+    viewModel: SakuViewModel,
+    pendingEditId: Long? = null,
+    showPendingReviewRequest: Boolean = false,
+    onPendingEditConsumed: () -> Unit = {},
+    onShowPendingReviewConsumed: () -> Unit = {}
 ) {
     val sakuColors = LocalSakuColors.current
     var currentTab by remember { mutableStateOf(SakuTab.HOME) }
     var showEditor by remember { mutableStateOf(false) }
     var showProfileEditor by remember { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<TransactionWithCategory?>(null) }
+    var editingDraft by remember { mutableStateOf<TransactionEditorDraft?>(null) }
+    var showPendingReview by rememberSaveable { mutableStateOf(false) }
+    var pendingPromptShown by remember { mutableStateOf(false) }
     val context = LocalContext.current
+
+    LaunchedEffect(pendingEditId, uiState.pendingLoaded, uiState.pendingTransactions) {
+        val requestedId = pendingEditId ?: return@LaunchedEffect
+        if (!uiState.pendingLoaded) return@LaunchedEffect
+        pendingPromptShown = true
+        val pending = uiState.pendingTransactions.firstOrNull { it.id == requestedId }
+        if (pending != null) {
+            editingTransaction = null
+            editingDraft = pending.toEditorDraft()
+            showEditor = true
+            showPendingReview = false
+        }
+        onPendingEditConsumed()
+    }
+
+    LaunchedEffect(showPendingReviewRequest, uiState.pendingLoaded, uiState.pendingTransactions) {
+        if (!showPendingReviewRequest || !uiState.pendingLoaded) return@LaunchedEffect
+        pendingPromptShown = true
+        if (uiState.pendingTransactions.isNotEmpty()) {
+            showPendingReview = true
+        }
+        onShowPendingReviewConsumed()
+    }
+
+    LaunchedEffect(uiState.pendingLoaded, uiState.pendingTransactions.size) {
+        if (!uiState.pendingLoaded) return@LaunchedEffect
+        if (!pendingPromptShown && uiState.pendingTransactions.isNotEmpty()) {
+            pendingPromptShown = true
+            showPendingReview = true
+        }
+        if (uiState.pendingTransactions.isEmpty()) {
+            showPendingReview = false
+        }
+    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useNavigationRail = maxWidth >= 600.dp
@@ -73,6 +120,7 @@ fun SakuApp(
                 FloatingActionButton(
                     onClick = {
                         editingTransaction = null
+                        editingDraft = null
                         showEditor = true
                     },
                     shape = CircleShape,
@@ -182,10 +230,12 @@ fun SakuApp(
                                     onSelectFilter = viewModel::setFilterType,
                                     onSearchQueryChange = viewModel::setSearchQuery,
                                     onEditTransaction = { item ->
+                                        editingDraft = null
                                         editingTransaction = item
                                         showEditor = true
                                     },
-                                    onNavigateToBudget = { currentTab = SakuTab.SETTINGS }
+                                    onNavigateToBudget = { currentTab = SakuTab.SETTINGS },
+                                    onOpenPending = { showPendingReview = true }
                                 )
                             }
 
@@ -231,13 +281,61 @@ fun SakuApp(
             TransactionEditorSheet(
                 categories = uiState.categories,
                 editingTransaction = editingTransaction,
+                initialDraft = editingDraft,
                 onDismiss = {
                     showEditor = false
                     editingTransaction = null
+                    editingDraft = null
                 },
-                onSave = viewModel::saveTransaction,
+                onSave = { editingId, pendingId, type, amount, categoryId, note, timestampMillis ->
+                    viewModel.saveTransaction(
+                        editingId = editingId,
+                        pendingId = pendingId,
+                        type = type,
+                        amount = amount,
+                        categoryId = categoryId,
+                        note = note,
+                        timestampMillis = timestampMillis
+                    )
+                    if (pendingId != null) {
+                        PaymentNotificationManager.cancelPending(context, pendingId)
+                    }
+                },
                 onDelete = viewModel::deleteTransaction
             )
         }
+
+        if (showPendingReview && uiState.pendingTransactions.isNotEmpty()) {
+            PendingReviewSheet(
+                pendingTransactions = uiState.pendingTransactions,
+                categories = uiState.categories,
+                onConfirm = { pending ->
+                    viewModel.confirmPendingTransaction(pending.id)
+                    PaymentNotificationManager.cancelPending(context, pending.id)
+                },
+                onEdit = { pending ->
+                    showPendingReview = false
+                    editingTransaction = null
+                    editingDraft = pending.toEditorDraft()
+                    showEditor = true
+                },
+                onIgnore = { pending ->
+                    viewModel.ignorePendingTransaction(pending.id)
+                    PaymentNotificationManager.cancelPending(context, pending.id)
+                },
+                onDismiss = { showPendingReview = false }
+            )
+        }
     }
+}
+
+private fun PendingTransactionEntity.toEditorDraft(): TransactionEditorDraft {
+    return TransactionEditorDraft(
+        pendingId = id,
+        type = type,
+        amount = amount,
+        categoryId = categoryId,
+        note = merchant.ifBlank { rawTitle },
+        timestampMillis = timestampMillis
+    )
 }

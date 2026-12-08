@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
@@ -70,6 +72,7 @@ fun HomeScreen(
     onSearchQueryChange: (String) -> Unit,
     onEditTransaction: (TransactionWithCategory) -> Unit,
     onNavigateToBudget: () -> Unit,
+    onOpenPending: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sakuColors = LocalSakuColors.current
@@ -116,6 +119,17 @@ fun HomeScreen(
                         onNextMonth = onNextMonth
                     )
                 }
+            }
+        }
+
+        val pendingTransactions = uiState.pendingTransactions
+        if (pendingTransactions.isNotEmpty()) {
+            item {
+                PendingDetectionBanner(
+                    count = pendingTransactions.size,
+                    total = pendingTransactions.sumOf { it.amount },
+                    onClick = onOpenPending
+                )
             }
         }
 
@@ -354,6 +368,59 @@ fun HomeScreen(
                     thickness = 0.7.dp
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PendingDetectionBanner(
+    count: Int,
+    total: Long,
+    onClick: () -> Unit
+) {
+    val sakuColors = LocalSakuColors.current
+
+    SakuCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(sakuColors.warning.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.NotificationsActive,
+                    contentDescription = null,
+                    tint = sakuColors.warning,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "$count transaksi menunggu konfirmasi",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Total ${FinanceCalculator.formatCurrency(total)} • Ketuk untuk meninjau",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = sakuColors.mutedText
+                )
+            }
+
+            Icon(
+                imageVector = Icons.Rounded.ChevronRight,
+                contentDescription = null,
+                tint = sakuColors.mutedText
+            )
         }
     }
 }
