@@ -41,7 +41,7 @@ interface PendingTransactionDao {
     suspend fun insert(pendingTransaction: PendingTransactionEntity): Long
 
     @Query("DELETE FROM pending_transactions WHERE id = :id")
-    suspend fun deleteById(id: Long)
+    suspend fun deleteById(id: Long): Int
 
     @Query("DELETE FROM pending_transactions")
     suspend fun deleteAll()

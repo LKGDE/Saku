@@ -82,7 +82,11 @@ class SakuRepository(
             rawText = pending.rawText
         ) ?: return null
 
-        val transactionId = transactionDao.insert(
+        // Claim the pending row before inserting so a double tap on the
+        // notification action cannot create the same transaction twice.
+        if (pendingTransactionDao.deleteById(id) == 0) return null
+
+        return transactionDao.insert(
             TransactionEntity(
                 type = pending.type,
                 amount = amountOverride ?: pending.amount,
@@ -91,8 +95,6 @@ class SakuRepository(
                 timestampMillis = timestampOverride ?: pending.timestampMillis
             )
         )
-        pendingTransactionDao.deleteById(id)
-        return transactionId
     }
 
     suspend fun resolveAutoCategoryId(
