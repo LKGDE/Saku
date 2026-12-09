@@ -27,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +62,7 @@ import com.saku.finance.domain.model.CurrencyCatalog
 import com.saku.finance.domain.model.LanguageCatalog
 import com.saku.finance.domain.util.FinanceCalculator
 import com.saku.finance.ui.SakuUiState
+import com.saku.finance.ui.components.AutoDetectSettingsCard
 import com.saku.finance.ui.components.CategoryIcons
 import com.saku.finance.ui.components.MonthlyBudgetAlert
 import com.saku.finance.ui.components.ProfileAvatar
@@ -78,6 +81,9 @@ fun BudgetSettingsScreen(
     onAddCategory: (String, TransactionType, String, Long) -> Unit,
     onDeleteCategory: (CategoryEntity) -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
+    onSetAutoDetectPayments: (Boolean) -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
     onClearAllTransactions: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -306,6 +312,61 @@ fun BudgetSettingsScreen(
                         onClick = { onSetThemeMode(ThemeMode.SYSTEM) },
                         modifier = Modifier.weight(1f)
                     )
+                }
+            }
+        }
+
+        // Notification-based payment detection
+        item {
+            AutoDetectSettingsCard(
+                autoDetectEnabled = uiState.autoDetectPayments,
+                pendingCount = uiState.pendingTransactions.size,
+                onEnabledChange = onSetAutoDetectPayments
+            )
+        }
+
+        // Backup & restore
+        item {
+            SakuCard {
+                Text(
+                    text = "Cadangan Data",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Simpan seluruh riwayat pemasukan dan pengeluaran, kategori, " +
+                        "serta anggaran ke file. Data dapat dipulihkan kapan saja.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = sakuColors.mutedText
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onBackup,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileDownload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Cadangkan Data")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onRestore,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Pulihkan Data")
                 }
             }
         }

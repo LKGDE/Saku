@@ -2,7 +2,7 @@ name: Build Saku APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feat/notif-read ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
@@ -10,6 +10,11 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
 
     steps:
       - name: Checkout repository
@@ -25,6 +30,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+
+      - name: Prepare release keystore
+        if: env.SIGNING_KEYSTORE_BASE64 != ''
+        shell: bash
+        run: |
+          keystore_path="$RUNNER_TEMP/saku-release.jks"
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          echo "SIGNING_KEYSTORE_PATH=$keystore_path" >> "$GITHUB_ENV"
 
       - name: Run unit tests
         run: gradle testDebugUnitTest

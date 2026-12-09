@@ -19,6 +19,18 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE type = :type ORDER BY isDefault DESC, id ASC")
     fun observeCategoriesByType(type: TransactionType): Flow<List<CategoryEntity>>
 
+    @Query("SELECT * FROM categories WHERE type = :type ORDER BY isDefault DESC, id ASC")
+    suspend fun getCategoriesByType(type: TransactionType): List<CategoryEntity>
+
+    @Query("SELECT * FROM categories WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): CategoryEntity?
+
+    @Query(
+        "SELECT * FROM categories " +
+            "WHERE type = :type AND LOWER(name) = LOWER(:name) LIMIT 1"
+    )
+    suspend fun findByTypeAndName(type: TransactionType, name: String): CategoryEntity?
+
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun getCategoryCount(): Int
 

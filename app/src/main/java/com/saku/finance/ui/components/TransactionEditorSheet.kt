@@ -62,14 +62,25 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+data class TransactionEditorDraft(
+    val pendingId: Long,
+    val type: TransactionType,
+    val amount: Long,
+    val categoryId: Long,
+    val note: String,
+    val timestampMillis: Long
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionEditorSheet(
     categories: List<CategoryEntity>,
     editingTransaction: TransactionWithCategory?,
+    initialDraft: TransactionEditorDraft? = null,
     onDismiss: () -> Unit,
     onSave: (
         editingId: Long?,
+        pendingId: Long?,
         type: TransactionType,
         amount: Long,
         categoryId: Long,
@@ -81,18 +92,32 @@ fun TransactionEditorSheet(
     val sakuColors = LocalSakuColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    var selectedType by remember(editingTransaction) {
-        mutableStateOf(editingTransaction?.transaction?.type ?: TransactionType.EXPENSE)
+    var selectedType by remember(editingTransaction, initialDraft) {
+        mutableStateOf(
+            editingTransaction?.transaction?.type
+                ?: initialDraft?.type
+                ?: TransactionType.EXPENSE
+        )
     }
-    var amountDigits by remember(editingTransaction) {
-        mutableStateOf(editingTransaction?.transaction?.amount?.toString() ?: "")
+    var amountDigits by remember(editingTransaction, initialDraft) {
+        mutableStateOf(
+            editingTransaction?.transaction?.amount?.toString()
+                ?: initialDraft?.amount?.toString()
+                ?: ""
+        )
     }
-    var note by remember(editingTransaction) {
-        mutableStateOf(editingTransaction?.transaction?.note ?: "")
+    var note by remember(editingTransaction, initialDraft) {
+        mutableStateOf(
+            editingTransaction?.transaction?.note
+                ?: initialDraft?.note
+                ?: ""
+        )
     }
-    var timestampMillis by remember(editingTransaction) {
+    var timestampMillis by remember(editingTransaction, initialDraft) {
         mutableLongStateOf(
-            editingTransaction?.transaction?.timestampMillis ?: System.currentTimeMillis()
+            editingTransaction?.transaction?.timestampMillis
+                ?: initialDraft?.timestampMillis
+                ?: System.currentTimeMillis()
         )
     }
     var showDatePicker by remember { mutableStateOf(false) }
@@ -101,8 +126,8 @@ fun TransactionEditorSheet(
         categories.filter { it.type == selectedType }
     }
 
-    var selectedCategoryId by remember(editingTransaction, selectedType, filteredCategories) {
-        val existingId = editingTransaction?.transaction?.categoryId
+    var selectedCategoryId by remember(editingTransaction, initialDraft, selectedType, filteredCategories) {
+        val existingId = editingTransaction?.transaction?.categoryId ?: initialDraft?.categoryId
         val validExisting = filteredCategories.firstOrNull { it.id == existingId }?.id
         mutableLongStateOf(validExisting ?: filteredCategories.firstOrNull()?.id ?: 0L)
     }
@@ -131,7 +156,11 @@ fun TransactionEditorSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (editingTransaction == null) "Catat Transaksi" else "Ubah Transaksi",
+                    text = when {
+                        editingTransaction != null -> "Ubah Transaksi"
+                        initialDraft != null -> "Konfirmasi Transaksi"
+                        else -> "Catat Transaksi"
+                    },
                     style = MaterialTheme.typography.headlineSmall
                 )
                 if (editingTransaction != null) {
@@ -343,6 +372,7 @@ fun TransactionEditorSheet(
                 onClick = {
                     onSave(
                         editingTransaction?.transaction?.id,
+                        initialDraft?.pendingId,
                         selectedType,
                         parsedAmount,
                         selectedCategoryId,
@@ -362,7 +392,11 @@ fun TransactionEditorSheet(
                     .height(50.dp)
             ) {
                 Text(
-                    text = if (editingTransaction == null) "Simpan" else "Perbarui",
+                    text = when {
+                        editingTransaction != null -> "Perbarui"
+                        initialDraft != null -> "Simpan Transaksi"
+                        else -> "Simpan"
+                    },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
                 )
             }
