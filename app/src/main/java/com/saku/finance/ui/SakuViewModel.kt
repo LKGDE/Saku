@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.saku.finance.data.backup.SakuBackupManager
 import com.saku.finance.data.local.entity.CategoryEntity
 import com.saku.finance.data.local.entity.PendingTransactionEntity
 import com.saku.finance.data.local.entity.TransactionEntity
@@ -20,9 +21,12 @@ import com.saku.finance.domain.util.FinanceCalculator
 import com.saku.finance.domain.util.MonthlySummary
 import com.saku.finance.domain.util.MonthlyTrendPoint
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -52,12 +56,16 @@ data class SakuUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 class SakuViewModel(
     private val repository: SakuRepository,
-    private val preferences: UserPreferencesRepository
+    private val preferences: UserPreferencesRepository,
+    private val backupManager: SakuBackupManager
 ) : ViewModel() {
 
     private val selectedMonth = MutableStateFlow(YearMonth.now())
     private val filterType = MutableStateFlow<TransactionType?>(null)
     private val searchQuery = MutableStateFlow("")
+
+    private val _backupMessages = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val backupMessages: SharedFlow<String> = _backupMessages.asSharedFlow()
 
     private val monthTransactionsFlow = selectedMonth.flatMapLatest { ym ->
         repository.observeMonthTransactions(ym)
@@ -304,13 +312,46 @@ class SakuViewModel(
         }
     }
 
+    fun exportBackup(uri: Uri) {
+        viewModelScope.launch {
+            val message = runCatching { backupManager.exportTo(uri) }
+                .fold(
+                    onSuccess = {
+                        "Cadangan tersimpan: ${it.transactionCount} transaksi, " +
+                            "${it.categoryCount} kategori."
+                    },
+                    onFailure = {
+                        "Gagal membuat cadangan: ${it.message ?: "kesalahan tidak dikenal"}"
+                    }
+                )
+            _backupMessages.emit(message)
+        }
+    }
+
+    fun restoreBackup(uri: Uri) {
+        viewModelScope.launch {
+            val message = runCatching { backupManager.restoreFrom(uri) }
+                .fold(
+                    onSuccess = {
+                        "Data dipulihkan: ${it.transactionCount} transaksi, " +
+                            "${it.categoryCount} kategori."
+                    },
+                    onFailure = {
+                        "Gagal memulihkan data: ${it.message ?: "kesalahan tidak dikenal"}"
+                    }
+                )
+            _backupMessages.emit(message)
+        }
+    }
+
     class Factory(
         private val repository: SakuRepository,
-        private val preferences: UserPreferencesRepository
+        private val preferences: UserPreferencesRepository,
+        private val backupManager: SakuBackupManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return SakuViewModel(repository, preferences) as T
+            return SakuViewModel(repository, preferences, backupManager) as T
         }
     }
 }

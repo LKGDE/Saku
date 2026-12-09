@@ -1,6 +1,7 @@
 package com.saku.finance
 
 import android.app.Application
+import com.saku.finance.data.backup.SakuBackupManager
 import com.saku.finance.data.local.SakuDatabase
 import com.saku.finance.data.preferences.UserPreferencesRepository
 import com.saku.finance.data.repository.SakuRepository
@@ -18,10 +19,12 @@ class SakuApplication : Application() {
         SakuRepository(
             categoryDao = database.categoryDao(),
             transactionDao = database.transactionDao(),
-            pendingTransactionDao = database.pendingTransactionDao()
+            pendingTransactionDao = database.pendingTransactionDao(),
+            backupDao = database.backupDao()
         )
     }
     val preferences by lazy { UserPreferencesRepository(this) }
+    val backupManager by lazy { SakuBackupManager(this, repository, preferences) }
 
     override fun onCreate() {
         super.onCreate()

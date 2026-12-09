@@ -1,5 +1,7 @@
 package com.saku.finance.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +17,7 @@ import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -25,6 +28,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +53,8 @@ import com.saku.finance.ui.screens.AnalyticsScreen
 import com.saku.finance.ui.screens.BudgetSettingsScreen
 import com.saku.finance.ui.screens.HomeScreen
 import com.saku.finance.ui.theme.LocalSakuColors
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 private enum class SakuTab(
     val label: String,
@@ -76,7 +82,30 @@ fun SakuApp(
     var editingDraft by remember { mutableStateOf<TransactionEditorDraft?>(null) }
     var showPendingReview by rememberSaveable { mutableStateOf(false) }
     var pendingPromptShown by rememberSaveable { mutableStateOf(false) }
+    var showRestoreConfirm by remember { mutableStateOf(false) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+
+    val backupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportBackup(uri)
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.restoreBackup(uri)
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.backupMessages.collect { message ->
+            backupMessage = message
+        }
+    }
 
     LaunchedEffect(pendingEditId, uiState.pendingLoaded, uiState.pendingTransactions) {
         val requestedId = pendingEditId ?: return@LaunchedEffect
@@ -262,6 +291,8 @@ fun SakuApp(
                                     onDeleteCategory = viewModel::deleteCategory,
                                     onSetThemeMode = viewModel::setThemeMode,
                                     onSetAutoDetectPayments = viewModel::setAutoDetectPayments,
+                                    onBackup = { backupLauncher.launch(backupFileName()) },
+                                    onRestore = { showRestoreConfirm = true },
                                     onClearAllTransactions = viewModel::clearAllTransactions
                                 )
                             }
@@ -330,7 +361,60 @@ fun SakuApp(
                 onDismiss = { showPendingReview = false }
             )
         }
+
+        if (showRestoreConfirm) {
+            AlertDialog(
+                onDismissRequest = { showRestoreConfirm = false },
+                title = { Text("Pulihkan Data?") },
+                text = {
+                    Text(
+                        "Seluruh riwayat pemasukan dan pengeluaran, kategori, anggaran, " +
+                            "dan preferensi saat ini akan diganti dengan isi file cadangan."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showRestoreConfirm = false
+                            restoreLauncher.launch(
+                                arrayOf(
+                                    "application/json",
+                                    "text/plain",
+                                    "application/octet-stream"
+                                )
+                            )
+                        }
+                    ) {
+                        Text("Pilih File")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showRestoreConfirm = false }) {
+                        Text("Batal")
+                    }
+                }
+            )
+        }
+
+        backupMessage?.let { message ->
+            AlertDialog(
+                onDismissRequest = { backupMessage = null },
+                title = { Text("Cadangan Data") },
+                text = { Text(message) },
+                confirmButton = {
+                    TextButton(onClick = { backupMessage = null }) {
+                        Text("Tutup")
+                    }
+                }
+            )
+        }
     }
+}
+
+private fun backupFileName(): String {
+    val stamp = LocalDateTime.now()
+        .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmm"))
+    return "saku-backup-$stamp.json"
 }
 
 private fun PendingTransactionEntity.toEditorDraft(): TransactionEditorDraft {
