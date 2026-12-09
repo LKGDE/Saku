@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.saku.finance.data.local.dao.BackupDao
 import com.saku.finance.data.local.dao.CategoryDao
 import com.saku.finance.data.local.dao.PendingTransactionDao
 import com.saku.finance.data.local.dao.TransactionDao
@@ -24,6 +25,7 @@ abstract class SakuDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
     abstract fun pendingTransactionDao(): PendingTransactionDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         @Volatile

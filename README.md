@@ -12,6 +12,7 @@ Aplikasi pencatat pemasukan, pengeluaran, dan pengatur anggaran bulanan dengan a
 - **Tema AMOLED & Terang**: Mode Gelap AMOLED murni (`#000000`) untuk menghemat baterai layar AMOLED, Mode Terang minimalis, dan Ikuti Sistem.
 - **Offline 100%**: Data tersimpan lokal di perangkat menggunakan Room Database & DataStore.
 - **Deteksi Pembayaran dari Notifikasi**: Membaca notifikasi pembayaran bank/e-wallet, menebak kategori merchant, lalu meminta konfirmasi sebelum dicatat. Nonaktif secara default.
+- **Cadangkan & Pulihkan Data**: Simpan seluruh riwayat transaksi, kategori, dan anggaran ke file JSON lokal, lalu pulihkan kapan saja.
 
 ## Deteksi Pembayaran Otomatis
 - Aktifkan di tab **Atur** → **Deteksi Pembayaran Otomatis**, lalu izinkan **Akses baca notifikasi** dan **Notifikasi konfirmasi**.
@@ -21,6 +22,11 @@ Aplikasi pencatat pemasukan, pengeluaran, dan pengatur anggaran bulanan dengan a
 - Jika notifikasi menyebut biaya admin secara terpisah, biaya tersebut ditambahkan ke nominal transaksi. Jika notifikasi sudah mencantumkan total, total itulah yang dipakai.
 - Parser bersifat heuristik dan sengaja konservatif: OTP, promo, top up, transaksi gagal, dan notifikasi tanpa nominal diabaikan. Format bank yang belum dikenali tetap dapat dicatat manual.
 - Seluruh pemrosesan terjadi di perangkat; isi notifikasi tidak diunggah ke server.
+
+## Cadangan & Pemulihan
+- **Cadangkan Data** di tab **Atur** menyimpan seluruh riwayat pemasukan dan pengeluaran, kategori, batas anggaran, serta preferensi tampilan ke file JSON pilihan Anda.
+- **Pulihkan Data** mengganti data saat ini dengan isi file cadangan. Konfirmasi ditampilkan sebelum file dipilih.
+- File dibuat dan dibaca di perangkat; tidak ada data yang diunggah.
 
 ## Instalasi
 - **Play Store / internal testing (disarankan).** Distribusi lewat Play Store menghindari peringatan Play Protect dan pembatasan "Setelan dibatasi" pada Android 13+.

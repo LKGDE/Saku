@@ -1,6 +1,7 @@
 package com.saku.finance.data.repository
 
 import com.saku.finance.data.local.DefaultCategories
+import com.saku.finance.data.local.dao.BackupDao
 import com.saku.finance.data.local.dao.CategoryDao
 import com.saku.finance.data.local.dao.PendingTransactionDao
 import com.saku.finance.data.local.dao.TransactionDao
@@ -14,10 +15,16 @@ import com.saku.finance.domain.util.FinanceCalculator
 import kotlinx.coroutines.flow.Flow
 import java.time.YearMonth
 
+data class BackupSnapshot(
+    val categories: List<CategoryEntity>,
+    val transactions: List<TransactionEntity>
+)
+
 class SakuRepository(
     private val categoryDao: CategoryDao,
     private val transactionDao: TransactionDao,
-    private val pendingTransactionDao: PendingTransactionDao
+    private val pendingTransactionDao: PendingTransactionDao,
+    private val backupDao: BackupDao
 ) {
     fun observeAllCategories(): Flow<List<CategoryEntity>> = categoryDao.observeAllCategories()
 
@@ -195,5 +202,16 @@ class SakuRepository(
     suspend fun clearAllTransactions() {
         transactionDao.deleteAll()
         pendingTransactionDao.deleteAll()
+    }
+
+    suspend fun getBackupSnapshot(): BackupSnapshot {
+        return BackupSnapshot(
+            categories = backupDao.getCategories(),
+            transactions = backupDao.getTransactions()
+        )
+    }
+
+    suspend fun restoreBackup(snapshot: BackupSnapshot) {
+        backupDao.replaceAll(snapshot.categories, snapshot.transactions)
     }
 }

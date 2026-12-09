@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
 
         val app = application as SakuApplication
-        val factory = SakuViewModel.Factory(app.repository, app.preferences)
+        val factory = SakuViewModel.Factory(app.repository, app.preferences, app.backupManager)
 
         setContent {
             val viewModel: SakuViewModel = viewModel(factory = factory)
